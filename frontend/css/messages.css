@@ -1,0 +1,249 @@
+/* ========================================
+ * messages.css - 消息样式
+ * ======================================== */
+
+/* 消息基础 */
+.message {
+    display: flex;
+    margin-bottom: 20px;
+    animation: fadeIn 0.3s ease;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+}
+
+.message.user {
+    justify-content: flex-end;
+}
+
+.message.assistant {
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    max-width: 75%;
+    padding: var(--space-lg) var(--space-xl);
+    border-radius: var(--radius-lg);
+    line-height: 1.6;
+    word-wrap: break-word;
+}
+
+.message.user .message-bubble {
+    background: var(--accent-gradient);
+    color: var(--text-primary);
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+}
+
+.message.assistant .message-bubble {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-bottom-left-radius: 4px;
+}
+
+.message-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-top: var(--space-sm);
+}
+
+.message.user .message-meta {
+    text-align: right;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* 消息操作按钮 */
+.message-actions {
+    display: flex;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+}
+
+.message:hover .message-actions {
+    opacity: 1;
+}
+
+.btn-action-msg {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: all var(--transition-normal);
+}
+
+.btn-action-msg:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.btn-action-msg svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* 工具使用标签 */
+.tools-used {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--border-color);
+}
+
+.tools-used span {
+    background: rgba(0, 212, 255, 0.1);
+    color: var(--accent-blue);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: 6px;
+    margin-right: 6px;
+    font-size: 0.7rem;
+}
+
+/* 加载动画 */
+.thinking-indicator {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.thinking-indicator .thinking-text {
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.thinking-indicator .thinking-dots {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.thinking-indicator .thinking-dots span {
+    width: 6px;
+    height: 6px;
+    background: var(--accent-blue);
+    border-radius: 50%;
+    animation: thinkingBounce 1.4s ease-in-out infinite;
+}
+
+.thinking-indicator .thinking-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.thinking-indicator .thinking-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+.message.loading .message-bubble {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+/* Markdown 内容样式 */
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4,
+.message-content h5,
+.message-content h6 {
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-sm);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.message-content h1 { font-size: var(--text-2xl); }
+.message-content h2 { font-size: 1.3rem; }
+.message-content h3 { font-size: 1.15rem; }
+
+.message-content p {
+    margin-bottom: var(--space-md);
+}
+
+.message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message-content ul,
+.message-content ol {
+    margin-bottom: var(--space-md);
+    padding-left: 24px;
+}
+
+.message-content li {
+    margin-bottom: var(--space-xs);
+}
+
+.message-content code {
+    background: rgba(0, 0, 0, 0.15);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.message-content pre {
+    margin-bottom: var(--space-md);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.message-content pre code {
+    display: block;
+    padding: var(--space-lg);
+    background: #1e1e1e;
+    color: #d4d4d4;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    overflow-x: auto;
+}
+
+.message-content blockquote {
+    border-left: 3px solid var(--accent-blue);
+    padding-left: var(--space-md);
+    margin-bottom: var(--space-md);
+    color: var(--text-secondary);
+}
+
+.message-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: var(--space-md);
+}
+
+.message-content th,
+.message-content td {
+    border: 1px solid var(--border-color);
+    padding: var(--space-sm) var(--space-md);
+    text-align: left;
+}
+
+.message-content th {
+    background: var(--bg-tertiary);
+    font-weight: 600;
+}
+
+.message-content a {
+    color: var(--accent-blue);
+    text-decoration: none;
+}
+
+.message-content a:hover {
+    text-decoration: underline;
+}
+
+.message-content hr {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: var(--space-lg) 0;
+}

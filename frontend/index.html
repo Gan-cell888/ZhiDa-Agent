@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZhiDa-Agent - 专业智能问答</title>
+    <!-- CSS 模块 -->
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/messages.css">
+    <link rel="stylesheet" href="/static/css/theme-light.css">
+    <link rel="stylesheet" href="/static/css/responsive.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Markdown 渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 代码高亮 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>ZhiDa-Agent</h1>
+                        <span>专业智能问答</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <h3>专家角色</h3>
+                    <button id="btn-create-role" class="btn-icon" title="创建新角色">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <ul id="role-list" class="role-list">
+                    <!-- 角色列表动态填充 -->
+                </ul>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <h3>对话历史</h3>
+                    <button id="btn-clear-conversations" class="btn-icon" title="清空所有对话">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 6H5H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M8 6V4C8 3.46957 8.21071 2.96086 8.58579 2.58579C8.96086 2.21071 9.46957 2 10 2H14C14.5304 2 15.0391 2.21071 15.4142 2.58579C15.7893 2.96086 16 3.46957 16 4V6M19 6V20C19 20.5304 18.7893 21.0391 18.4142 21.4142C18.0391 21.7893 17.5304 22 17 22H7C6.46957 22 5.96086 21.7893 5.58579 21.4142C5.21071 21.0391 5 20.5304 5 20V6H19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M10 11V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14 11V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <ul id="conversation-list" class="conversation-list">
+                    <!-- 对话历史动态填充 -->
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="footer-buttons">
+                    <button id="btn-settings" class="settings-button">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>API 设置</span>
+                    </button>
+                    <button id="btn-toggle-theme" class="settings-button" title="切换主题">
+                        <svg id="theme-icon-light" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <svg id="theme-icon-dark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" style="display:none">
+                            <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 1V3M12 21V23M4.22 4.22L5.64 5.64M18.36 18.36L19.78 19.78M1 12H3M21 12H23M4.22 19.78L5.64 18.36M18.36 5.64L19.78 4.22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span id="theme-label">浅色模式</span>
+                    </button>
+                </div>
+                <button id="btn-manage-providers" class="status-indicator" title="管理 API 供应商">
+                    <span class="status-dot"></span>
+                    <span id="api-status">未配置</span>
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="14" height="14">
+                        <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </aside>
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button id="btn-toggle-sidebar" class="btn-icon mobile-only">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 12H21M3 6H21M3 18H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="current-role">
+                        <span id="current-role-name">请选择角色</span>
+                        <span id="current-role-desc" class="role-desc"></span>
+                    </div>
+                </div>
+                <div class="top-bar-right">
+                    <button id="btn-export" class="btn btn-secondary" title="导出对话">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="7 10 12 15 17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="12" y1="15" x2="12" y2="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        导出
+                    </button>
+                    <button id="btn-new-chat" class="btn btn-secondary">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                            <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        新对话
+                    </button>
+                </div>
+            </header>
+
+            <!-- 对话区域 -->
+            <div class="chat-container">
+                <div id="chat-messages" class="chat-messages">
+                    <!-- 欢迎界面 -->
+                    <div class="welcome-screen">
+                        <div class="welcome-icon">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <h2>欢迎使用 ZhiDa-Agent</h2>
+                        <p>专业智能问答系统</p>
+                        <div class="feature-cards">
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <h4>智能问答</h4>
+                                <p>自然语言理解</p>
+                            </div>
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M14.7 6.3C14.7 6.3 15.3 8.1 13.5 9.9C11.7 11.7 9.9 11.1 9.9 11.1C9.9 11.1 9.3 9.3 11.1 7.5C12.9 5.7 14.7 6.3 14.7 6.3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M17.1 8.7L8.7 17.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <h4>专业工具</h4>
+                                <p>专业数据库查询</p>
+                            </div>
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <h4>多轮对话</h4>
+                                <p>上下文理解</p>
+                            </div>
+                        </div>
+                        <p class="hint">请在左侧选择一个角色开始对话</p>
+                    </div>
+                </div>
+
+                <!-- 输入区域 -->
+                <div class="input-area">
+                    <!-- 文件预览区 -->
+                    <div id="file-preview" class="file-preview hidden">
+                    </div>
+                    <div class="input-container">
+                        <div class="input-actions-left">
+                            <button id="btn-attach" class="btn-action" title="添加附件">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M21.44 11.05L12.25 20.24C11.1242 21.3658 9.59723 21.9983 8.005 21.9983C6.41277 21.9983 4.88583 21.3658 3.76 20.24C2.63417 19.1142 2.00166 17.5872 2.00166 15.995C2.00166 14.4028 2.63417 12.8758 3.76 11.75L12.95 2.56C13.7006 1.80943 14.7186 1.38779 15.78 1.38779C16.8414 1.38779 17.8594 1.80943 18.61 2.56C19.3606 3.31057 19.7822 4.32856 19.7822 5.39C19.7822 6.45144 19.3606 7.46943 18.61 8.22L9.41 17.41C9.03472 17.7853 8.52581 17.9961 7.995 17.9961C7.46419 17.9961 6.95528 17.7853 6.58 17.41C6.20472 17.0347 5.99389 16.5258 5.99389 15.995C5.99389 15.4642 6.20472 14.9553 6.58 14.58L15.07 6.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <button id="btn-web-search" class="btn-action" title="网页搜索">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M2 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M12 2C14.5013 4.73835 15.9228 8.29203 16 12C15.9228 15.708 14.5013 19.2616 12 22C9.49872 19.2616 8.07725 15.708 8 12C8.07725 8.29203 9.49872 4.73835 12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <textarea id="message-input" placeholder="输入您的问题..." rows="1"></textarea>
+                        <button id="btn-send" class="btn btn-primary btn-send" title="发送消息">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="input-hint">
+                        <span>按 Enter 发送，Shift + Enter 换行</span>
+                    </div>
+                    <!-- 隐藏的文件输入 -->
+                    <input type="file" id="file-input" multiple accept="image/*,.pdf,.txt,.md,.py,.js,.html,.css,.json,.xml,.csv,.docx" style="display:none">
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 创建角色模态框 -->
+    <div id="modal-create-role" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>创建新角色</h2>
+                <button class="btn-close">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="form-create-role">
+                <div class="form-group">
+                    <label for="role-name">角色名称</label>
+                    <input type="text" id="role-name" name="name" required placeholder="例如：法律顾问">
+                </div>
+                <div class="form-group">
+                    <label for="role-description">角色描述</label>
+                    <input type="text" id="role-description" name="description" placeholder="例如：专业法律咨询专家">
+                </div>
+                <div class="form-group">
+                    <label for="role-prompt">系统提示词</label>
+                    <textarea id="role-prompt" name="system_prompt" rows="4" required placeholder="定义角色的行为和能力..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>可用工具</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="tools" value="web_search">
+                            <span class="checkbox-custom"></span>
+                            <span>网络搜索</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="tools" value="legal_database">
+                            <span class="checkbox-custom"></span>
+                            <span>专业数据库</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="tools" value="file_reader">
+                            <span class="checkbox-custom"></span>
+                            <span>文件读取</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary btn-cancel">取消</button>
+                    <button type="submit" class="btn btn-primary">创建角色</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- API 设置模态框 -->
+    <div id="modal-settings" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>API 设置</h2>
+                <button class="btn-close">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 提供商选择 -->
+                <div class="provider-tabs">
+                    <button class="provider-tab active" data-provider="openai">OpenAI</button>
+                    <button class="provider-tab" data-provider="claude">Claude</button>
+                    <button class="provider-tab" data-provider="custom">自定义 API</button>
+                </div>
+
+                <!-- OpenAI 配置 -->
+                <div id="provider-openai" class="provider-config active">
+                    <div class="form-group">
+                        <label for="openai-api-key">API Key</label>
+                        <input type="password" id="openai-api-key" placeholder="sk-...">
+                    </div>
+                    <div class="form-group">
+                        <label for="openai-base-url">Base URL（可选）</label>
+                        <input type="text" id="openai-base-url" placeholder="https://api.openai.com/v1">
+                    </div>
+                    <div class="form-group">
+                        <label for="openai-model">模型</label>
+                        <select id="openai-model">
+                            <option value="gpt-4o">GPT-4o</option>
+                            <option value="gpt-4o-mini">GPT-4o Mini</option>
+                            <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                            <option value="gpt-4">GPT-4</option>
+                            <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Claude 配置 -->
+                <div id="provider-claude" class="provider-config">
+                    <div class="form-group">
+                        <label for="claude-api-key">API Key</label>
+                        <input type="password" id="claude-api-key" placeholder="sk-ant-...">
+                    </div>
+                    <div class="form-group">
+                        <label for="claude-model">模型</label>
+                        <select id="claude-model">
+                            <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                            <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+                            <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+                            <option value="claude-3-opus-20240229">Claude 3 Opus</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 自定义 API 配置 -->
+                <div id="provider-custom" class="provider-config">
+                    <div class="form-group">
+                        <label for="custom-api-key">API Key</label>
+                        <input type="password" id="custom-api-key" placeholder="输入 API Key">
+                    </div>
+                    <div class="form-group">
+                        <label for="custom-base-url">API Base URL</label>
+                        <input type="text" id="custom-base-url" placeholder="https://api.example.com/v1">
+                    </div>
+                    <div class="form-group">
+                        <label for="custom-model">模型名称</label>
+                        <input type="text" id="custom-model" placeholder="例如：mimo-v2.5-pro, gpt-4...">
+                    </div>
+                    <div class="form-hint">
+                        <p><strong>小米 MiMo 配置示例：</strong></p>
+                        <ul>
+                            <li>Base URL: <code>https://token-plan-cn.xiaomimimo.com/v1</code></li>
+                            <li>模型: <code>mimo-v2.5-pro</code> (文本) 或 <code>mimo-v2.5</code> (多模态)</li>
+                        </ul>
+                        <p style="margin-top: 12px;"><strong>支持 OpenAI 兼容的 API：</strong></p>
+                        <ul>
+                            <li>Azure OpenAI、Ollama、vLLM</li>
+                            <li>智谱 GLM、百度文心、阿里通义等</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 测试连接 -->
+                <div class="test-connection">
+                    <button id="btn-test-connection" class="btn btn-secondary" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        测试连接
+                    </button>
+                    <span id="test-result" class="test-result"></span>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary btn-cancel">取消</button>
+                <button type="button" id="btn-save-settings" class="btn btn-primary">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API 供应商管理模态框 -->
+    <div id="modal-providers" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>API 供应商管理</h2>
+                <button class="btn-close">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="provider-list" class="provider-list">
+                    <!-- 供应商列表动态填充 -->
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary btn-cancel">关闭</button>
+                <button type="button" id="btn-add-provider" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                        <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    添加供应商
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模块加载 -->
+    <script src="/static/js/modules/config.js"></script>
+    <script src="/static/js/modules/ui.js"></script>
+    <script src="/static/js/modules/api.js"></script>
+    <script src="/static/js/modules/theme.js"></script>
+    <script src="/static/js/modules/chat.js"></script>
+    <script src="/static/js/modules/messages.js"></script>
+    <script src="/static/js/modules/settings.js"></script>
+    <script src="/static/js/modules/providers.js"></script>
+    <script src="/static/js/modules/upload.js"></script>
+    <!-- 主入口 -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

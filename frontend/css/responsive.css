@@ -1,0 +1,183 @@
+/* ========================================
+ * responsive.css - 响应式样式
+ * ======================================== */
+
+/* 平板 */
+@media (max-width: 1024px) {
+    .sidebar {
+        width: 260px;
+    }
+
+    .feature-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 手机 */
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        left: -100%;
+        top: 0;
+        height: 100%;
+        width: 85%;
+        max-width: 320px;
+        transition: left var(--transition-slow);
+        z-index: 100;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 99;
+    }
+
+    .sidebar.open + .sidebar-overlay {
+        display: block;
+    }
+
+    .mobile-only {
+        display: flex;
+    }
+
+    .top-bar {
+        padding: var(--space-md) var(--space-lg);
+    }
+
+    #current-role-name {
+        font-size: var(--text-base);
+    }
+
+    .role-desc {
+        display: none;
+    }
+
+    .feature-cards {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+    }
+
+    .welcome-screen {
+        padding: var(--space-xl);
+    }
+
+    .welcome-icon {
+        width: 60px;
+        height: 60px;
+        margin-bottom: var(--space-lg);
+    }
+
+    .welcome-screen h2 {
+        font-size: 1.3rem;
+    }
+
+    .chat-messages {
+        padding: var(--space-lg);
+    }
+
+    .message {
+        margin-bottom: var(--space-lg);
+    }
+
+    .message-bubble {
+        max-width: 92%;
+        padding: var(--space-md) var(--space-lg);
+    }
+
+    .input-area {
+        padding: var(--space-md) var(--space-lg);
+    }
+
+    .input-container {
+        padding: 10px var(--space-md);
+        border-radius: 12px;
+    }
+
+    .btn-action {
+        width: 32px;
+        height: 32px;
+    }
+
+    .btn-send {
+        width: 36px;
+        height: 36px;
+    }
+
+    .input-hint {
+        display: none;
+    }
+
+    .modal-content {
+        max-width: 95%;
+        margin: var(--space-lg);
+        max-height: 85vh;
+    }
+
+    .modal-large {
+        max-width: 95%;
+    }
+
+    .modal-header {
+        padding: var(--space-lg) var(--space-xl);
+    }
+
+    .form-group {
+        padding: var(--space-lg) var(--space-xl);
+    }
+
+    .form-actions {
+        padding: var(--space-lg) var(--space-xl);
+    }
+
+    .provider-card {
+        padding: var(--space-lg);
+    }
+
+    .provider-card-actions {
+        flex-wrap: wrap;
+    }
+
+    .btn-sm {
+        padding: var(--space-sm) var(--space-md);
+        font-size: 0.75rem;
+    }
+
+    .file-preview {
+        gap: 6px;
+    }
+
+    .file-item {
+        padding: 6px 10px;
+        font-size: var(--text-sm);
+    }
+}
+
+/* 小屏手机 */
+@media (max-width: 375px) {
+    .sidebar {
+        width: 90%;
+    }
+
+    .welcome-screen h2 {
+        font-size: 1.2rem;
+    }
+
+    .feature-card {
+        padding: var(--space-lg);
+    }
+
+    .message-bubble {
+        max-width: 95%;
+        padding: 10px 14px;
+    }
+}
