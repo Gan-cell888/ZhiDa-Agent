@@ -22,7 +22,7 @@ async function sendMessage() {
     DOM.messageInput.value = '';
     DOM.messageInput.style.height = 'auto';
 
-    appendMessage('user', displayMessage);
+    const userMsgEl = appendMessage('user', displayMessage);
 
     const assistantMsgId = createStreamingMessage();
 
@@ -48,38 +48,74 @@ async function sendMessage() {
         const decoder = new TextDecoder();
         let fullContent = '';
         let toolsUsed = [];
+        let messageId = null;
+        let streamError = null;
+        let finished = false;
+        let buffer = '';
 
-        while (true) {
+        // 跨 chunk 的行缓冲，防止事件被拆包导致丢字
+        const handleEvent = (data) => {
+            if (data === '[DONE]') {
+                finished = true;
+                return;
+            }
+            let parsed;
+            try {
+                parsed = JSON.parse(data);
+            } catch (e) {
+                return;
+            }
+
+            if (parsed.type === 'meta') {
+                AppState.currentConversationId = parsed.conversation_id;
+                if (parsed.user_message_id && userMsgEl) {
+                    userMsgEl.dataset.messageId = parsed.user_message_id;
+                }
+            } else if (parsed.type === 'tools') {
+                toolsUsed = parsed.tools_used || [];
+            } else if (parsed.type === 'content') {
+                fullContent += parsed.content;
+                updateStreamingMessage(assistantMsgId, fullContent);
+            } else if (parsed.type === 'final') {
+                messageId = parsed.message_id || null;
+            } else if (parsed.type === 'error') {
+                streamError = parsed.message || '生成失败';
+            }
+        };
+
+        while (!finished) {
             const { done, value } = await reader.read();
             if (done) break;
 
-            const text = decoder.decode(value, { stream: true });
-            const lines = text.split('\n');
+            buffer += decoder.decode(value, { stream: true });
 
-            for (const line of lines) {
+            let newlineIndex;
+            while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
+                const line = buffer.slice(0, newlineIndex).replace(/\r$/, '');
+                buffer = buffer.slice(newlineIndex + 1);
+
                 if (line.startsWith('data: ')) {
-                    const data = line.slice(6).trim();
-
-                    if (data === '[DONE]') break;
-
-                    try {
-                        const parsed = JSON.parse(data);
-
-                        if (parsed.type === 'meta') {
-                            AppState.currentConversationId = parsed.conversation_id;
-                            toolsUsed = parsed.tools_used || [];
-                        } else if (parsed.type === 'content') {
-                            fullContent += parsed.content;
-                            updateStreamingMessage(assistantMsgId, fullContent);
-                        }
-                    } catch (e) {
-                        // 忽略解析错误
-                    }
+                    handleEvent(line.slice(6).trim());
+                    if (finished) break;
                 }
             }
         }
 
-        finalizeStreamingMessage(assistantMsgId, fullContent, toolsUsed);
+        // 处理末尾残留数据
+        if (!finished && buffer.startsWith('data: ')) {
+            handleEvent(buffer.slice(6).trim());
+        }
+
+        if (streamError) {
+            finalizeStreamingMessage(
+                assistantMsgId,
+                fullContent + `\n\n> ⚠️ ${streamError}`,
+                toolsUsed,
+                messageId
+            );
+        } else {
+            finalizeStreamingMessage(assistantMsgId, fullContent, toolsUsed, messageId);
+        }
         clearAttachedFiles();
         await loadConversations();
     } catch (error) {

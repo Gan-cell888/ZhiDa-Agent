@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RoleConfig(BaseModel):
@@ -23,8 +23,8 @@ class Role(RoleConfig):
     created_at: datetime = Field(default_factory=datetime.now, description="创建时间")
     updated_at: datetime = Field(default_factory=datetime.now, description="更新时间")
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "id": "role_001",
                 "name": "法律顾问",
@@ -36,6 +36,7 @@ class Role(RoleConfig):
                 "updated_at": "2026-06-25T10:00:00",
             }
         }
+    )
 
 
 class RoleCreate(RoleConfig):

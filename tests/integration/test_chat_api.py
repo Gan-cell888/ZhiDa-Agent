@@ -225,3 +225,114 @@ def test_chat_with_tool_calls():
 
         assert response.status_code == 200
         assert "legal_database" in response.json()["tools_used"]
+
+
+def test_chat_passes_history_to_model(client, sample_role):
+    """多轮对话时历史消息被传入模型"""
+    import app.services.decision as decision_module
+
+    class RecordingAIAdapter(MockAIAdapter):
+        def __init__(self):
+            super().__init__()
+            self.captured = []
+
+        async def chat(self, messages, tools=None, temperature=0.7, max_tokens=2000):
+            self.captured.append(list(messages))
+            return await super().chat(messages, tools, temperature, max_tokens)
+
+    adapter = RecordingAIAdapter()
+    decision_module.decision_engine = DecisionEngine(adapter)
+
+    r1 = client.post(
+        "/api/chat",
+        json={"role_id": sample_role["id"], "message": "第一个问题"},
+    )
+    assert r1.status_code == 200
+
+    r2 = client.post(
+        "/api/chat",
+        json={
+            "role_id": sample_role["id"],
+            "message": "第二个问题",
+            "conversation_id": r1.json()["conversation_id"],
+        },
+    )
+    assert r2.status_code == 200
+
+    # 第二次调用的输入应包含第一条消息（历史上下文）
+    contents = [m.content for m in adapter.captured[-1]]
+    assert "第一个问题" in contents
+    assert contents[-1] == "第二个问题"
+
+
+def test_regenerate_message(client, sample_role):
+    """重新生成不重复写入用户消息"""
+    r = client.post(
+        "/api/chat",
+        json={"role_id": sample_role["id"], "message": "你好"},
+    )
+    assert r.status_code == 200
+    conv_id = r.json()["conversation_id"]
+
+    r2 = client.post(
+        "/api/chat",
+        json={
+            "role_id": sample_role["id"],
+            "message": "你好",
+            "conversation_id": conv_id,
+            "regenerate": True,
+        },
+    )
+    assert r2.status_code == 200
+    assert r2.json()["message_id"]
+
+    conv = client.get(f"/api/conversations/{conv_id}").json()
+    user_msgs = [m for m in conv["messages"] if m["role"] == "user"]
+    # 用户消息未重复写入，仍是 1 条用户 + 1 条助手
+    assert len(user_msgs) == 1
+    assert len(conv["messages"]) == 2
+
+
+def test_delete_message_endpoint(client, sample_role):
+    """删除消息 API 同步删除数据库记录"""
+    r = client.post(
+        "/api/chat",
+        json={"role_id": sample_role["id"], "message": "你好"},
+    )
+    conv_id = r.json()["conversation_id"]
+    conv = client.get(f"/api/conversations/{conv_id}").json()
+    msg_id = conv["messages"][0]["id"]
+
+    resp = client.delete(f"/api/conversations/{conv_id}/messages/{msg_id}")
+    assert resp.status_code == 204
+
+    conv2 = client.get(f"/api/conversations/{conv_id}").json()
+    assert len(conv2["messages"]) == 1
+
+    # 重复删除返回 404
+    resp2 = client.delete(f"/api/conversations/{conv_id}/messages/{msg_id}")
+    assert resp2.status_code == 404
+
+
+def test_chat_regenerate_without_user_message(client, sample_role):
+    """空对话重新生成返回 400"""
+    r = client.post(
+        "/api/chat",
+        json={"role_id": sample_role["id"], "message": "你好"},
+    )
+    conv_id = r.json()["conversation_id"]
+    conv = client.get(f"/api/conversations/{conv_id}").json()
+    # 删除全部消息后再重新生成
+    for m in conv["messages"]:
+        client.delete(f"/api/conversations/{conv_id}/messages/{m['id']}")
+
+    resp = client.post(
+        "/api/chat",
+        json={
+            "role_id": sample_role["id"],
+            "message": "你好",
+            "conversation_id": conv_id,
+            "regenerate": True,
+        },
+    )
+    assert resp.status_code == 400

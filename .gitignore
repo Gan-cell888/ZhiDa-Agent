@@ -52,3 +52,7 @@ logs/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 密钥与上传文件
+data/.secret_key
+data/uploads/

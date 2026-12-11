@@ -56,7 +56,7 @@ async def test_connection(request: TestConnectionRequest):
                 api_key=request.api_key,
                 base_url=request.base_url or "https://api.openai.com/v1",
             )
-            response = await client.chat.completions.create(
+            await client.chat.completions.create(
                 model=request.model or "gpt-3.5-turbo",
                 messages=[{"role": "user", "content": "hi"}],
                 max_tokens=5,
@@ -67,7 +67,7 @@ async def test_connection(request: TestConnectionRequest):
             from anthropic import AsyncAnthropic
 
             client = AsyncAnthropic(api_key=request.api_key)
-            response = await client.messages.create(
+            await client.messages.create(
                 model=request.model or "claude-3-5-sonnet-20241022",
                 messages=[{"role": "user", "content": "hi"}],
                 max_tokens=5,
@@ -165,84 +165,10 @@ async def save_config(request: SaveConfigRequest):
         SaveConfigResponse: 保存结果
     """
     try:
-        from app.services import decision as decision_module
-        from app.services.decision import DecisionEngine
-        from app.ai.base import AIMessage, AIResponse, BaseAIAdapter
+        from app.ai.dynamic import DynamicAIAdapter
+        from app.services.decision import init_decision_engine
 
-        class DynamicAIAdapter(BaseAIAdapter):
-            """动态 AI 适配器 - 根据配置创建"""
-
-            def __init__(self, provider: str, api_key: str, base_url: str, model: str):
-                self.provider = provider
-                self.api_key = api_key
-                self.base_url = base_url
-                self.model = model
-                self._client = None
-
-            def _get_client(self):
-                if self._client is None:
-                    if self.provider in ["openai", "custom"]:
-                        from openai import AsyncOpenAI
-                        base_url = self.base_url.rstrip("/")
-                        if not base_url.endswith("/v1"):
-                            base_url = base_url + "/v1"
-                        self._client = AsyncOpenAI(
-                            api_key=self.api_key,
-                            base_url=base_url,
-                        )
-                    elif self.provider == "claude":
-                        from anthropic import AsyncAnthropic
-                        self._client = AsyncAnthropic(api_key=self.api_key)
-                return self._client
-
-            async def chat(self, messages, tools=None, temperature=0.7, max_tokens=2000):
-                client = self._get_client()
-
-                if self.provider in ["openai", "custom"]:
-                    # 转换消息格式
-                    openai_messages = [
-                        {"role": msg.role, "content": msg.content}
-                        for msg in messages
-                    ]
-                    response = await client.chat.completions.create(
-                        model=self.model,
-                        messages=openai_messages,
-                        temperature=temperature,
-                        max_tokens=max_tokens,
-                    )
-                    return AIResponse(
-                        content=response.choices[0].message.content,
-                    )
-                elif self.provider == "claude":
-                    # 分离系统消息
-                    system_prompt = None
-                    claude_messages = []
-                    for msg in messages:
-                        if msg.role == "system":
-                            system_prompt = msg.content
-                        else:
-                            claude_messages.append({"role": msg.role, "content": msg.content})
-
-                    kwargs = {
-                        "model": self.model,
-                        "messages": claude_messages,
-                        "max_tokens": max_tokens,
-                    }
-                    if system_prompt:
-                        kwargs["system"] = system_prompt
-
-                    response = await client.messages.create(**kwargs)
-                    content = response.content[0].text if response.content else ""
-                    return AIResponse(content=content)
-
-            async def validate(self):
-                try:
-                    await self.chat([AIMessage(role="user", content="hi")])
-                    return True
-                except:
-                    return False
-
-        # 创建 AI 适配器
+        # 创建 AI 适配器（支持流式输出，system 消息会合并而非覆盖）
         adapter = DynamicAIAdapter(
             provider=request.provider,
             api_key=request.api_key,
@@ -251,7 +177,7 @@ async def save_config(request: SaveConfigRequest):
         )
 
         # 创建决策引擎
-        decision_module.decision_engine = DecisionEngine(adapter)
+        init_decision_engine(adapter)
 
         return SaveConfigResponse(
             success=True,

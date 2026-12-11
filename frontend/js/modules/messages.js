@@ -11,7 +11,7 @@ function renderMessages(messages) {
             ? escapeHtml(msg.content)
             : renderMarkdown(msg.content);
         return `
-            <div class="message ${roleClass}">
+            <div class="message ${roleClass}" data-message-id="${escapeHtml(msg.id || '')}">
                 <div class="message-bubble">
                     <div class="message-content">${contentHtml}</div>
                     <div class="message-meta">${time}</div>
@@ -75,6 +75,7 @@ function appendMessage(role, content, toolsUsed = []) {
 
     DOM.chatMessages.insertAdjacentHTML('beforeend', messageHtml);
     scrollToBottom();
+    return DOM.chatMessages.lastElementChild;
 }
 
 // 复制消息内容
@@ -96,15 +97,28 @@ function copyMessage(btn) {
     });
 }
 
-// 删除消息
-function deleteMessage(btn) {
+// 删除消息（同步删除数据库记录）
+async function deleteMessage(btn) {
     if (!confirm('确定要删除这条消息吗？')) return;
 
     const messageEl = btn.closest('.message');
-    if (messageEl) {
-        messageEl.remove();
-        showToast('消息已删除');
+    if (!messageEl) return;
+
+    const messageId = messageEl.dataset.messageId;
+    if (messageId && AppState.currentConversationId) {
+        try {
+            await apiRequest(
+                `/api/conversations/${AppState.currentConversationId}/messages/${messageId}`,
+                { method: 'DELETE' }
+            );
+        } catch (error) {
+            showToast('删除失败: ' + error.message);
+            return;
+        }
     }
+
+    messageEl.remove();
+    showToast('消息已删除');
 }
 
 // 重新生成消息
@@ -139,16 +153,21 @@ async function regenerateMessage(btn) {
         const lastUserMessage = messages[messages.length - 1];
         const userContent = lastUserMessage.querySelector('.message-content').innerText;
 
+        // regenerate: 后端不重复写入用户消息，只替换上一条助手消息
         const response = await apiRequest('/api/chat', {
             method: 'POST',
             body: JSON.stringify({
                 role_id: AppState.currentRoleId,
                 message: userContent,
                 conversation_id: AppState.currentConversationId,
+                regenerate: true,
             }),
         });
 
         contentEl.innerHTML = renderMarkdown(response.answer);
+        if (response.message_id) {
+            messageEl.dataset.messageId = response.message_id;
+        }
         showToast('已重新生成');
     } catch (error) {
         contentEl.innerHTML = renderMarkdown(originalContent);
@@ -231,9 +250,13 @@ function updateStreamingMessage(id, content) {
 }
 
 // 完成流式消息
-function finalizeStreamingMessage(id, content, toolsUsed) {
+function finalizeStreamingMessage(id, content, toolsUsed, messageId = null) {
     const msgEl = document.getElementById(id);
     if (!msgEl) return;
+
+    if (messageId) {
+        msgEl.dataset.messageId = messageId;
+    }
 
     const contentEl = msgEl.querySelector('.message-content');
     if (contentEl) {

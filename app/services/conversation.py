@@ -143,24 +143,84 @@ class ConversationService:
             created_at=now,
         )
 
-    async def list_conversations(self, limit: int = 50) -> List[Conversation]:
-        """获取对话列表"""
+    async def list_conversations(
+        self, role_id: Optional[str] = None, limit: int = 50
+    ) -> List[Conversation]:
+        """获取对话列表（批量查询消息，避免 N+1）"""
         async with aiosqlite.connect(str(self._db_path)) as db:
             db.row_factory = aiosqlite.Row
 
-            cursor = await db.execute(
-                "SELECT * FROM conversations ORDER BY updated_at DESC LIMIT ?",
-                (limit,),
-            )
+            if role_id:
+                cursor = await db.execute(
+                    "SELECT * FROM conversations WHERE role_id = ? ORDER BY updated_at DESC LIMIT ?",
+                    (role_id, limit),
+                )
+            else:
+                cursor = await db.execute(
+                    "SELECT * FROM conversations ORDER BY updated_at DESC LIMIT ?",
+                    (limit,),
+                )
             rows = await cursor.fetchall()
 
-            conversations = []
-            for row in rows:
-                conv = await self.get_conversation(row["id"])
-                if conv:
-                    conversations.append(conv)
+            if not rows:
+                return []
 
-            return conversations
+            # 一次性查询所有消息
+            conv_ids = [row["id"] for row in rows]
+            placeholders = ",".join("?" * len(conv_ids))
+            cursor = await db.execute(
+                f"SELECT * FROM messages WHERE conversation_id IN ({placeholders}) ORDER BY created_at",
+                conv_ids,
+            )
+            message_rows = await cursor.fetchall()
+
+            messages_by_conv: dict[str, list[Message]] = {cid: [] for cid in conv_ids}
+            for m_row in message_rows:
+                tool_calls = json.loads(m_row["tool_calls"]) if m_row["tool_calls"] else []
+                messages_by_conv[m_row["conversation_id"]].append(
+                    Message(
+                        id=m_row["id"],
+                        role=MessageRole(m_row["role"]),
+                        content=m_row["content"],
+                        tool_calls=tool_calls,
+                        created_at=datetime.fromisoformat(m_row["created_at"]),
+                    )
+                )
+
+            return [
+                Conversation(
+                    id=row["id"],
+                    role_id=row["role_id"],
+                    messages=messages_by_conv.get(row["id"], []),
+                    created_at=datetime.fromisoformat(row["created_at"]),
+                    updated_at=datetime.fromisoformat(row["updated_at"]),
+                )
+                for row in rows
+            ]
+
+    async def delete_message(self, conversation_id: str, message_id: str) -> bool:
+        """删除单条消息"""
+        async with aiosqlite.connect(str(self._db_path)) as db:
+            cursor = await db.execute(
+                "DELETE FROM messages WHERE id = ? AND conversation_id = ?",
+                (message_id, conversation_id),
+            )
+            await db.commit()
+            return cursor.rowcount > 0
+
+    async def delete_last_assistant_message(self, conversation_id: str) -> bool:
+        """删除对话中最后一条助手消息（用于重新生成）"""
+        async with aiosqlite.connect(str(self._db_path)) as db:
+            cursor = await db.execute(
+                """DELETE FROM messages WHERE id = (
+                    SELECT id FROM messages
+                    WHERE conversation_id = ? AND role = 'assistant'
+                    ORDER BY created_at DESC LIMIT 1
+                )""",
+                (conversation_id,),
+            )
+            await db.commit()
+            return cursor.rowcount > 0
 
     async def delete_conversation(self, conversation_id: str) -> bool:
         """删除对话"""

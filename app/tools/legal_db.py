@@ -180,13 +180,14 @@ class LegalDBTool(BaseTool):
             List[Dict[str, Any]]: 案例列表
         """
         results = []
+        query_lower = query.lower()
 
         for case in MOCK_CASES:
-            # 关键词匹配
+            # 关键词匹配（支持部分匹配，而非仅精确关键词）
             if (
                 query in case["title"]
                 or query in case["summary"]
-                or query in case["keywords"]
+                or any(query in kw or query_lower in kw.lower() for kw in case["keywords"])
             ):
                 results.append(case)
 

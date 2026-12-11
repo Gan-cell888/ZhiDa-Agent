@@ -9,12 +9,38 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// 渲染 Markdown 内容
+// HTML 消毒（防止 Markdown XSS）
+function sanitizeHtml(html) {
+    if (typeof DOMPurify !== 'undefined') {
+        return DOMPurify.sanitize(html, {
+            ALLOWED_TAGS: [
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr',
+                'strong', 'em', 'b', 'i', 'u', 's', 'del', 'ins',
+                'blockquote', 'code', 'pre', 'span',
+                'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+                'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td'
+            ],
+            ALLOWED_ATTR: [
+                'href', 'title', 'alt', 'src', 'class', 'align', 'width', 'height',
+                'target', 'rel', 'start', 'colspan', 'rowspan'
+            ]
+        });
+    }
+    // DOMPurify 不可用时，回退为转义 HTML
+    return escapeHtml(html);
+}
+
+// 渲染 Markdown 内容（输出经过 HTML 消毒）
 function renderMarkdown(content) {
     if (typeof marked === 'undefined') {
         return escapeHtml(content);
     }
-    return marked.parse(content);
+    try {
+        return sanitizeHtml(marked.parse(content));
+    } catch (e) {
+        console.error('renderMarkdown error:', e);
+        return escapeHtml(content);
+    }
 }
 
 // 打开模态框

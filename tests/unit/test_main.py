@@ -13,12 +13,11 @@ def client():
 
 
 def test_root(client):
-    """测试根路径"""
+    """测试根路径（返回前端页面）"""
     response = client.get("/")
     assert response.status_code == 200
-    data = response.json()
-    assert data["name"] == "ZhiDa-Agent"
-    assert data["status"] == "running"
+    assert "text/html" in response.headers["content-type"]
+    assert "ZhiDa-Agent" in response.text
 
 
 def test_health_check(client):

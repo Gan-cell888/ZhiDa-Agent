@@ -117,3 +117,20 @@ class ToolManager:
 
 # 全局工具管理器实例
 tool_manager = ToolManager()
+
+
+def setup_default_tools() -> None:
+    """注册内置工具（幂等，可安全多次调用）
+
+    安全说明：
+    - FileReaderTool 限制在 DATA_DIR 下，防止任意文件读取
+    - 每个请求只能使用角色声明的工具（由调用方白名单过滤）
+    """
+    from app.config import settings
+    from app.tools.file_reader import FileReaderTool
+    from app.tools.legal_db import LegalDBTool
+    from app.tools.web_search import WebSearchTool
+
+    tool_manager.register(WebSearchTool())
+    tool_manager.register(LegalDBTool())
+    tool_manager.register(FileReaderTool(allowed_dirs=[str(settings.DATA_DIR)]))
